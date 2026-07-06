@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veil — Focus Timer</title>
+<meta name="description" content="Veil drops a real blur over your screen the moment you start a focus block, lifting smoothly as your timer counts down to zero.">
+<style>
+  :root{
+    --backdrop:#12142A; --surface:#1C2034; --surface-raised:#262B45;
+    --ink:#F0F1F6; --ink-faded:rgba(240,241,246,.58); --rule:rgba(255,255,255,.10);
+    --mist:#8B9CFA; --mist-bright:#A9B6FF; --warning:#E88249;
+  }
+  *{box-sizing:border-box;}
+  body{ margin:0; background:var(--backdrop); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; line-height:1.5; overflow-x:hidden; }
+  a{ color:var(--mist); }
+  svg{ display:block; }
+
+  header.site{ border-bottom:1px solid var(--rule); position:sticky; top:0; background:rgba(18,20,42,.85); backdrop-filter:saturate(180%) blur(10px); z-index:20; }
+  .site-inner{ max-width:1040px; margin:0 auto; padding:18px 24px; display:flex; align-items:center; justify-content:space-between; }
+  .brand{ font-weight:800; font-size:17px; color:var(--ink); text-decoration:none; display:flex; align-items:center; gap:10px;}
+  header nav a{ color:var(--ink-faded); text-decoration:none; font-size:14px; margin-left:22px; }
+  header nav a:hover{ color:var(--ink); }
+
+  .wrap{ max-width:1040px; margin:0 auto; padding:0 24px; }
+
+  .hero{ padding:96px 0 72px; display:grid; grid-template-columns:1.05fr 0.95fr; gap:56px; align-items:center; }
+  .hero h1{ font-size:47px; line-height:1.08; letter-spacing:-0.02em; margin:0 0 18px; font-weight:800; }
+  .hero h1 .accent{ color:var(--mist); }
+  .hero p.tagline{ font-size:19px; color:var(--ink-faded); max-width:46ch; margin:0 0 30px; }
+  .cta-row{ display:flex; gap:14px; flex-wrap:wrap; align-items:center; }
+  .btn{ display:inline-block; padding:14px 26px; border-radius:14px; background:var(--mist); color:#12142A; text-decoration:none; font-size:15px; font-weight:700; box-shadow:0 8px 24px -8px rgba(139,156,250,.5); transition:transform .15s ease; }
+  .btn:hover{ transform:translateY(-2px); }
+  .btn.secondary{ background:transparent; color:var(--ink); border:1px solid var(--rule); box-shadow:none; }
+  .pro-note{ font-size:13px; color:var(--ink-faded); margin-top:14px; }
+
+  .phone-stage{ position:relative; display:flex; justify-content:center; }
+  .phone{ width:100%; max-width:290px; margin:0 auto; background:var(--surface); border:1px solid var(--rule); border-radius:40px; padding:20px 18px 24px; box-shadow:0 40px 80px -24px rgba(0,0,0,.55); position:relative; z-index:2; overflow:hidden; text-align:center; }
+  .phone-notch{ width:70px; height:6px; background:rgba(255,255,255,.14); border-radius:4px; margin:0 auto 24px; }
+  .veil-label{ font-size:13px; color:var(--ink-faded); margin-bottom:10px; }
+  .veil-time{ font-size:38px; font-weight:800; color:var(--mist-bright); font-variant-numeric:tabular-nums; margin-bottom:8px; }
+  .veil-sub{ font-size:12px; color:var(--ink-faded); margin-bottom:24px; }
+  .veil-overlay{
+    position:absolute; inset:0; background:rgba(38,43,69,.55); backdrop-filter:blur(6px);
+    -webkit-backdrop-filter:blur(6px); z-index:3; pointer-events:none;
+  }
+  .giveup-btn{ background:var(--surface-raised); color:var(--warning); border:1px solid rgba(232,130,73,.4); border-radius:14px; padding:12px; font-weight:700; font-size:13px; position:relative; z-index:4; }
+
+  .glow-halo{ position:absolute; top:50%; left:50%; width:420px; height:420px; transform:translate(-50%,-50%); background:radial-gradient(circle, rgba(139,156,250,.20) 0%, rgba(139,156,250,0) 65%); z-index:1; animation:lift 6s ease-in-out infinite; }
+  @keyframes lift{ 0%,100%{ transform:translate(-50%,-50%) scale(1); } 50%{ transform:translate(-50%,-50%) scale(1.08); } }
+
+  section.features{ padding:64px 0; border-top:1px solid var(--rule); }
+  .section-eyebrow{ color:var(--mist); font-weight:700; font-size:13px; letter-spacing:.08em; text-transform:uppercase; margin-bottom:10px; }
+  .section-title{ font-size:32px; font-weight:800; letter-spacing:-0.01em; margin:0 0 42px; max-width:24ch; }
+  .feature-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:28px; }
+  .feature-card{ background:var(--surface); border:1px solid var(--rule); border-radius:18px; padding:26px 24px; transition:transform .2s ease, border-color .2s ease; }
+  .feature-card:hover{ transform:translateY(-4px); border-color:rgba(139,156,250,.35); }
+  .feature-icon{ width:44px; height:44px; border-radius:12px; background:rgba(139,156,250,.14); display:flex; align-items:center; justify-content:center; margin-bottom:16px; }
+  .feature-card h3{ font-size:17px; margin:0 0 8px; }
+  .feature-card p{ font-size:14.5px; color:var(--ink-faded); margin:0; }
+
+  section.how{ padding:64px 0; border-top:1px solid var(--rule); }
+  .steps{ display:grid; grid-template-columns:repeat(3,1fr); gap:28px; }
+  .step .num{ display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; border-radius:50%; background:var(--mist); color:#12142A; font-weight:800; font-size:15px; margin-bottom:16px; }
+  .step h3{ font-size:16px; margin:0 0 6px; }
+  .step p{ font-size:14px; color:var(--ink-faded); margin:0; }
+
+  section.pro{ padding:72px 0; margin:32px 0; border-radius:28px; background:linear-gradient(135deg, rgba(139,156,250,.10), rgba(232,130,73,.05)); border:1px solid rgba(139,156,250,.20); text-align:center; }
+  section.pro h2{ font-size:30px; margin:0 0 14px; }
+  section.pro p{ color:var(--ink-faded); max-width:44ch; margin:0 auto 28px; }
+
+  footer.site{ border-top:1px solid var(--rule); padding:40px 0 60px; }
+  .footer-inner{ display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; }
+  .footer-links a{ color:var(--ink-faded); text-decoration:none; font-size:13.5px; margin-left:20px; }
+  .footer-links a:hover{ color:var(--ink); }
+  .copyright{ font-size:13px; color:var(--ink-faded); }
+
+  @media (max-width:860px){
+    .hero{ grid-template-columns:1fr; padding:56px 0 40px; text-align:left; }
+    .hero h1{ font-size:34px; }
+    .feature-grid, .steps{ grid-template-columns:1fr; }
+    .phone-stage{ margin-top:24px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="site-inner">
+    <a class="brand" href="index.html">
+      <svg width="20" height="20" viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="4" fill="none" stroke="#8B9CFA" stroke-width="2"/><path d="M3 12h14" stroke="#8B9CFA" stroke-width="2"/></svg>
+      Veil
+    </a>
+    <nav>
+      <a href="terms.html">Terms</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="support.html">Support</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <div class="section-eyebrow">Focus Timer</div>
+      <h1>A blur that only <span class="accent">lifts with time</span>.</h1>
+      <p class="tagline">Name the one thing you're avoiding, set a duration, and start. A real frosted veil covers your screen and only clears smoothly as the timer counts down &mdash; give in early and it slams back down instantly.</p>
+      <div class="cta-row">
+        <a class="btn" href="#">Get Veil on the App Store</a>
+        <a class="btn secondary" href="#features">See how it works</a>
+      </div>
+      <p class="pro-note">Free for up to 3 saved focus blocks. Veil Pro unlocks unlimited blocks &mdash; one-time purchase, $2.99.</p>
+    </div>
+    <div class="phone-stage">
+      <div class="glow-halo"></div>
+      <div class="phone">
+        <div class="phone-notch"></div>
+        <div class="veil-label">Deep Work</div>
+        <div class="veil-time">18:42</div>
+        <div class="veil-sub">Veil lifting from Instagram...</div>
+        <div class="giveup-btn">I Gave In</div>
+        <div class="veil-overlay"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="features" id="features">
+    <div class="section-eyebrow">Why Veil</div>
+    <h2 class="section-title">A literal fog between you and your distraction.</h2>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-icon"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="none" stroke="#8B9CFA" stroke-width="2" stroke-dasharray="3 3"/></svg></div>
+        <h3>Real frosted blur</h3>
+        <p>Not just a timer &mdash; an actual visual veil that covers the screen and lifts continuously as time passes.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M10 3v7l5 3" fill="none" stroke="#8B9CFA" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="10" r="8" fill="none" stroke="#8B9CFA" stroke-width="2"/></svg></div>
+        <h3>Honest incomplete logging</h3>
+        <p>Tap "I Gave In" and the session is logged as incomplete &mdash; no fudging your own record.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M4 10h12" stroke="#8B9CFA" stroke-width="2" stroke-linecap="round"/></svg></div>
+        <h3>No permissions needed</h3>
+        <p>No Screen Time entitlement, no account, no complicated setup. It works entirely inside the app.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="how">
+    <div class="section-eyebrow">How it works</div>
+    <h2 class="section-title">Name it, start it, and stay with it.</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="num">1</div>
+        <h3>Name your distraction</h3>
+        <p>Type the one thing you're avoiding &mdash; Instagram, email, whatever it is &mdash; and set a duration.</p>
+      </div>
+      <div class="step">
+        <div class="num">2</div>
+        <h3>The veil drops</h3>
+        <p>A frosted blur covers your screen and starts lifting smoothly as the timer counts down.</p>
+      </div>
+      <div class="step">
+        <div class="num">3</div>
+        <h3>Finish clear, or give in honestly</h3>
+        <p>Complete the block and the veil fully clears, or tap "I Gave In" to end early and log it honestly.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="pro">
+    <h2>Veil Pro</h2>
+    <p>Unlimited saved focus blocks and adjustable veil intensity. A single $2.99 purchase, unlocked forever.</p>
+    <a class="btn" href="#">Get Veil</a>
+  </section>
+</main>
+
+<footer class="site">
+  <div class="wrap footer-inner">
+    <div class="copyright">&copy; 2026 Shimon Deitel. All rights reserved.</div>
+    <div class="footer-links">
+      <a href="terms.html">Terms of Use</a>
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="support.html">Support</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
